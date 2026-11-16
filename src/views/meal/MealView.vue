@@ -98,7 +98,10 @@
           <td>{{ record.totalCount }}명</td>
           <td>{{ record.totalAmount?.toLocaleString() }}원</td>
           <td v-if="role === 'ADMIN'">
-            <button class="btn-edit-record" @click="openEditModal(record)">✏️ 수정</button>
+            <div class="record-actions">
+              <button class="btn-edit-record" @click="openEditModal(record)">✏️ 수정</button>
+              <button class="btn-delete-record" @click="deleteMealRecord(record)">🗑️ 삭제</button>
+            </div>
           </td>
         </tr>
         <tr v-if="mealRecords.length === 0">
@@ -124,7 +127,10 @@
               <span>석식 {{ record.dinnerCount }}명</span>
               <span>총 {{ record.totalCount }}명</span>
             </div>
-            <button class="btn-edit-record" v-if="role === 'ADMIN'" @click="openEditModal(record)">✏️ 수정</button>
+            <div class="record-actions" v-if="role === 'ADMIN'">
+              <button class="btn-edit-record" @click="openEditModal(record)">✏️ 수정</button>
+              <button class="btn-delete-record" @click="deleteMealRecord(record)">🗑️ 삭제</button>
+            </div>
           </div>
         </div>
         <div v-if="mealRecords.length === 0" class="empty">조회된 데이터가 없습니다.</div>
@@ -369,6 +375,29 @@ export default {
         console.error('식사 기록 수정 실패', error)
         alert('수정에 실패했습니다.')
       }
+    },
+
+    /**
+     * 식사 기록 삭제 (ADMIN 전용)
+     * DELETE /api/meal-records/{id} API 호출
+     * 되돌릴 수 없어서 어떤 기록인지 보여주고 한 번 더 확인받아요.
+     */
+    async deleteMealRecord(record) {
+      const ok = confirm(
+          '아래 식사 기록을 삭제할까요? 삭제하면 되돌릴 수 없어요.\n\n' +
+          `${record.recordDate} / ${record.companyName} / ${record.teamName}\n` +
+          `중식 ${record.lunchCount}명, 석식 ${record.dinnerCount}명`
+      )
+      if (!ok) return
+
+      try {
+        await api.delete(`/api/meal-records/${record.id}`)
+        alert('삭제되었습니다.')
+        await this.loadMealRecords()
+      } catch (error) {
+        console.error('식사 기록 삭제 실패', error)
+        alert('삭제에 실패했습니다.')
+      }
     }
   }
 }
@@ -579,20 +608,52 @@ input[type="number"] {
 }
 
 /* 수정 버튼 (PC 테이블 + 모바일 카드 공통) */
+/* 수정/삭제 버튼 공통 크기
+   이모지(✏️, 🗑️)마다 글자 폭/높이가 달라서 패딩만으로는 크기가 어긋나요 → 높이/최소 너비를 고정해요. */
+.btn-edit-record,
+.btn-delete-record {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 28px;
+  min-width: 68px;
+  padding: 0 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 .btn-edit-record {
   background: #fff3e0;
   color: #e65100;
   border: 1px solid #e65100;
-  padding: 4px 10px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 13px;
-  white-space: nowrap;
 }
 
 .btn-edit-record:hover {
   background: #e65100;
   color: white;
+}
+
+/* 삭제 버튼 (PC 테이블 + 모바일 카드 공통) */
+.btn-delete-record {
+  background: #ffebee;
+  color: #c62828;
+  border: 1px solid #c62828;
+}
+
+.btn-delete-record:hover {
+  background: #c62828;
+  color: white;
+}
+
+/* 수정/삭제 버튼 묶음 */
+.record-actions {
+  display: flex;
+  gap: 6px;
 }
 
 /* 수정 모달 (PC/모바일 공통 — 모바일에서 달라지는 너비/여백만 아래 @media에 있음) */
