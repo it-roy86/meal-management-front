@@ -4,14 +4,20 @@
       <h2>구내식당 관리 시스템</h2>
 
       <!-- 로그인 탭 -->
-      <div class="tab-group">
+      <div class="tab-group" role="tablist">
         <button
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === 'admin'"
             :class="['tab-btn', activeTab === 'admin' ? 'active' : '']"
             @click="activeTab = 'admin'; errorMessage = ''"
         >
           관리자 / 운영자
         </button>
         <button
+            type="button"
+            role="tab"
+            :aria-selected="activeTab === 'viewer'"
             :class="['tab-btn', activeTab === 'viewer' ? 'active' : '']"
             @click="activeTab = 'viewer'; errorMessage = ''"
         >
@@ -225,11 +231,17 @@ h2 {
   font-size: 20px;
 }
 
-/* 탭 스타일 */
+/* 탭 스타일
+   예전엔 .tab-btn.active 스타일이 없어서 두 탭이 똑같이 회색으로 보여
+   지금 어느 쪽으로 로그인하는지 알 수 없었어요.
+   선택된 탭은 로그인 버튼과 같은 파란색으로 채우고, 나머지는 회색으로 둬요. */
 .tab-group {
   display: flex;
+  gap: 4px;
   margin-bottom: 24px;
-  border-bottom: 2px solid #eee;
+  padding: 4px;
+  background-color: #f0f0f0;
+  border-radius: 8px;
 }
 
 .tab-btn {
@@ -237,12 +249,23 @@ h2 {
   padding: 10px;
   background: none;
   border: none;
+  border-radius: 6px;
   cursor: pointer;
   font-size: 14px;
   color: #999;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -2px;
   transition: all 0.2s;
+}
+
+.tab-btn:not(.active):hover {
+  color: #555;
+  background-color: #e4e4e4;
+}
+
+.tab-btn.active {
+  background-color: #4a90e2;
+  color: white;
+  font-weight: bold;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
 
 .form-group {
