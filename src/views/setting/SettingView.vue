@@ -89,7 +89,7 @@
         </tr>
         </thead>
         <tbody>
-        <tr v-for="team in teams" :key="team.id">
+        <tr v-for="team in sortedTeams" :key="team.id" :class="{ 'row-inactive': !team.isActive }">
           <td>{{ team.teamName }}</td>
           <td>{{ team.lunchPrice != null ? team.lunchPrice.toLocaleString() : '-' }}원</td>
           <td>{{ team.dinnerPrice != null ? team.dinnerPrice.toLocaleString() : '-' }}원</td>
@@ -100,6 +100,8 @@
           </td>
           <td>
             <button class="btn-edit" @click="openTeamModal(team)">수정</button>
+            <button v-if="team.isActive" class="btn-deactivate" @click="deactivateTeam(team)">비활성화</button>
+            <button v-else class="btn-activate" @click="activateTeam(team)">다시 활성화</button>
           </td>
         </tr>
         <tr v-if="teams.length === 0">
@@ -110,7 +112,12 @@
 
       <!-- 모바일 카드 목록 (팀) -->
       <div class="mobile-list">
-        <div class="mobile-card" v-for="team in teams" :key="team.id">
+        <div
+            class="mobile-card"
+            v-for="team in sortedTeams"
+            :key="team.id"
+            :class="{ 'row-inactive': !team.isActive }"
+        >
           <div class="mobile-card-info">
             <span class="mobile-card-name">{{ team.teamName }}</span>
             <span class="mobile-card-sub">
@@ -127,6 +134,8 @@
           </div>
           <div class="mobile-card-buttons">
             <button class="btn-edit" @click="openTeamModal(team)">수정</button>
+            <button v-if="team.isActive" class="btn-deactivate" @click="deactivateTeam(team)">비활성화</button>
+            <button v-else class="btn-activate" @click="activateTeam(team)">활성화</button>
           </div>
         </div>
         <div v-if="teams.length === 0" class="empty">등록된 팀이 없습니다.</div>
@@ -213,6 +222,15 @@ export default {
         lunchPrice: null,
         dinnerPrice: null
       }
+    }
+  },
+
+  computed: {
+    /**
+     * 팀 목록 표시 순서: 활성 팀 먼저, 비활성 팀은 아래로 (각각 등록 순서 유지)
+     */
+    sortedTeams() {
+      return [...this.teams].sort((a, b) => Number(b.isActive) - Number(a.isActive))
     }
   },
 
@@ -311,10 +329,14 @@ export default {
     /**
      * 팀 목록 조회
      * 선택된 회사의 팀 목록을 불러와요.
+     * 설정 화면은 비활성 팀도 보여야 다시 활성화할 수 있어서 includeInactive=true로 불러요.
+     * (식사 입력 화면은 이 옵션 없이 활성 팀만 불러요)
      */
     async loadTeams(companyId) {
       try {
-        const response = await api.get(`/api/companies/${companyId}/teams`)
+        const response = await api.get(`/api/companies/${companyId}/teams`, {
+          params: { includeInactive: true }
+        })
         this.teams = response.data
       } catch (error) {
         console.error('팀 목록 조회 실패', error)
@@ -379,6 +401,43 @@ export default {
       } catch (error) {
         console.error('팀 저장 실패', error)
         alert('저장에 실패했습니다.')
+      }
+    },
+
+    /**
+     * 팀 비활성화
+     * DELETE /api/companies/{companyId}/teams/{id} — DB에서 지우지 않고 is_active만 false로 바꿔요.
+     * 비활성 팀은 식사 입력 화면에 안 보이고, 지난 식사 기록·정산에는 그대로 남아요.
+     */
+    async deactivateTeam(team) {
+      const ok = confirm(
+          `'${team.teamName}' 팀을 비활성화할까요?\n\n` +
+          '• 식사 입력 화면에서 더 이상 보이지 않아요.\n' +
+          '• 지난 식사 기록과 정산은 그대로 남아요.\n' +
+          '• 나중에 [다시 활성화]로 되돌릴 수 있어요.'
+      )
+      if (!ok) return
+      try {
+        await api.delete(`/api/companies/${this.selectedCompany.id}/teams/${team.id}`)
+        await this.loadTeams(this.selectedCompany.id)
+      } catch (error) {
+        console.error('팀 비활성화 실패', error)
+        alert('비활성화에 실패했습니다.')
+      }
+    },
+
+    /**
+     * 팀 다시 활성화
+     * PUT /api/companies/{companyId}/teams/{id}/activate
+     */
+    async activateTeam(team) {
+      if (!confirm(`'${team.teamName}' 팀을 다시 활성화할까요?\n식사 입력 화면에 다시 나타나요.`)) return
+      try {
+        await api.put(`/api/companies/${this.selectedCompany.id}/teams/${team.id}/activate`)
+        await this.loadTeams(this.selectedCompany.id)
+      } catch (error) {
+        console.error('팀 활성화 실패', error)
+        alert('활성화에 실패했습니다.')
       }
     }
   }
@@ -480,6 +539,57 @@ export default {
   cursor: pointer;
   font-size: 13px;
 }
+
+/* 활성/비활성 배지
+   예전엔 템플릿에 badge-active/badge-inactive 클래스만 있고 스타일이 없어서 그냥 글자로만 보였어요. */
+.badge-active,
+.badge-inactive {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.badge-active {
+  background: #e6f4ea;
+  color: #2e7d32;
+}
+
+.badge-inactive {
+  background: #eeeeee;
+  color: #888;
+}
+
+/* 비활성 팀은 행 전체를 흐리게 보여줘요 */
+.row-inactive td,
+.mobile-card.row-inactive .mobile-card-name {
+  color: #aaa;
+}
+
+.btn-deactivate {
+  background: #fff;
+  color: #d9534f;
+  border: 1px solid #d9534f;
+  padding: 5px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.btn-deactivate:hover { background: #fdecea; }
+
+.btn-activate {
+  background: #fff;
+  color: #2e7d32;
+  border: 1px solid #2e7d32;
+  padding: 5px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.btn-activate:hover { background: #e6f4ea; }
 
 .modal-overlay {
   position: fixed;
