@@ -28,7 +28,10 @@ const api = axios.create({
  * catch에서 처리할 수 있도록 항상 reject된 Promise를 반환해요.
  */
 export function handleAuthError(error) {
-    if (error.response?.status === 401) {
+    // 로그인 요청(/api/auth/...)의 401은 "아이디/비밀번호 틀림"이라 로그인 화면이 직접 메시지를 보여줘요.
+    // 여기서 '/'로 이동시키면 로그인 화면이 새로고침돼서 에러 메시지가 사라져요.
+    const isAuthRequest = error.config?.url?.startsWith('/api/auth/')
+    if (error.response?.status === 401 && !isAuthRequest) {
         localStorage.removeItem('role')
         localStorage.removeItem('username')
         window.location.href = '/'

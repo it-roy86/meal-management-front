@@ -152,7 +152,10 @@ export default {
 
       } catch (error) {
         console.error('로그인 실패', error)
-        this.errorMessage = '아이디 또는 비밀번호가 올바르지 않습니다.'
+        // 401 = 아이디/비밀번호 틀림, 그 외(500, 네트워크 오류 등) = 서버 문제
+        this.errorMessage = error.response?.status === 401
+          ? '아이디 또는 비밀번호가 올바르지 않습니다.'
+          : '서버 오류로 로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.'
       } finally {
         this.isLoading = false
       }
@@ -182,7 +185,9 @@ export default {
 
       } catch (error) {
         console.error('경리담당자 로그인 실패', error)
-        this.errorMessage = '사업자번호가 올바르지 않습니다.'
+        this.errorMessage = error.response?.status === 401
+          ? '사업자번호가 올바르지 않습니다.'
+          : '서버 오류로 로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.'
       } finally {
         this.isLoading = false
       }

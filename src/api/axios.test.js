@@ -54,4 +54,13 @@ describe('handleAuthError', () => {
         expect(localStorage.getItem('role')).toBe('ADMIN')
         expect(window.location.href).toBe('')
     })
+
+    it('로그인 요청의 401(아이디/비밀번호 틀림)은 화면을 이동시키지 않아요', async () => {
+        // 이동시키면 로그인 화면이 새로고침돼서 에러 메시지가 사라져요
+        const error = { response: { status: 401 }, config: { url: '/api/auth/login' } }
+
+        await expect(handleAuthError(error)).rejects.toBe(error)
+
+        expect(window.location.href).toBe('')
+    })
 })
