@@ -47,6 +47,8 @@
               type="number"
               v-model="form.lunchCount"
               @input="calculate"
+              @focus="clearZero('lunchCount')"
+              @blur="restoreZero('lunchCount')"
               placeholder="0"
               min="0"
           />
@@ -62,6 +64,8 @@
               type="number"
               v-model="form.dinnerCount"
               @input="calculate"
+              @focus="clearZero('dinnerCount')"
+              @blur="restoreZero('dinnerCount')"
               placeholder="0"
               min="0"
           />
@@ -152,6 +156,25 @@ export default {
   },
 
   methods: {
+    /**
+     * 인원 입력칸 선택 시 값이 0이면 비워서 바로 입력할 수 있게 해요.
+     * (0을 지우려고 더블클릭/백스페이스 하던 불편 해소)
+     */
+    clearZero(field) {
+      if (Number(this.form[field]) === 0) {
+        this.form[field] = null
+      }
+    },
+
+    /**
+     * 인원 입력칸에서 벗어날 때 아무것도 입력하지 않았으면 다시 0으로 채워요.
+     */
+    restoreZero(field) {
+      if (this.form[field] === null || this.form[field] === '') {
+        this.form[field] = 0
+      }
+    },
+
     /**
      * 회사 목록 조회
      */
