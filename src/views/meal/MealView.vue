@@ -167,6 +167,8 @@
               <input
                   type="number"
                   v-model="editForm.lunchCount"
+                  @focus="clearZero('lunchCount')"
+                  @blur="restoreZero('lunchCount')"
                   min="0"
                   placeholder="0"
               />
@@ -179,6 +181,8 @@
               <input
                   type="number"
                   v-model="editForm.dinnerCount"
+                  @focus="clearZero('dinnerCount')"
+                  @blur="restoreZero('dinnerCount')"
                   min="0"
                   placeholder="0"
               />
@@ -268,6 +272,25 @@ export default {
   },
 
   methods: {
+    /**
+     * 수정 모달 인원 칸 선택 시 값이 0이면 비워서 바로 입력할 수 있게 해요.
+     * (일일 식사 입력 화면과 같은 방식 — 기획설계서 26장)
+     */
+    clearZero(field) {
+      if (Number(this.editForm[field]) === 0) {
+        this.editForm[field] = null
+      }
+    },
+
+    /**
+     * 수정 모달 인원 칸에서 벗어날 때 아무것도 입력하지 않았으면 다시 0으로 채워요.
+     */
+    restoreZero(field) {
+      if (this.editForm[field] === null || this.editForm[field] === '') {
+        this.editForm[field] = 0
+      }
+    },
+
     /**
      * 회사 목록 조회 (ADMIN용)
      */
